@@ -61,6 +61,16 @@ body.live.fail #cv{display:none}
 #out.strip h2,#out.strip .sm,#out.strip li{font-size:12px}
 #out.strip li{padding:1px 0}
 #out.strip ul{max-height:58px;margin-top:2px}
+#credit{display:flex;align-items:center;gap:8px;font-size:12.5px}
+#stage #credit{position:absolute;right:14px;bottom:max(14px,env(safe-area-inset-bottom));height:34px;z-index:2}
+aside #credit{justify-content:center;flex-wrap:wrap;padding:10px 0 4px}
+#credit a{display:flex;align-items:center;min-height:32px;color:var(--muted);text-decoration:none}
+#credit a:hover,#credit a:hover span{color:var(--text)}
+#credit a:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
+#credit svg{width:28px;height:28px;margin-right:8px}
+#credit b{font:500 11.5px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.26em;margin-right:6px;color:#ecebe7}
+#credit span{padding-left:9px;border-left:1px solid #4a4f5a;font:300 13px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif}
+#credit a + a::before{content:"–";margin-right:8px;color:var(--muted)}
 body:not(.live) #out,body.fail #out{display:none}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(440px,86%);background:rgba(20,10,10,.88);border:1px solid #5b2a24;color:#ffc9c0;padding:14px 16px;border-radius:var(--r);font-size:13px;display:none;z-index:3}
 #hint{position:absolute;right:14px;bottom:62px;color:var(--faint);font-size:11.5px;pointer-events:none;z-index:1}
@@ -234,6 +244,10 @@ h3:first-child{margin-top:2px}
       </div>
     </div>
     <div id="hint">Drag to rotate · up/down to tilt · scroll or pinch to zoom</div>
+    <div id="credit">
+      <a href="https://www.lucidexgroup.com/" target="_blank" rel="noopener" aria-label="Lucidex Group website"><svg viewBox="-150 -150 300 300" aria-hidden="true"><g transform="scale(.86) rotate(45) translate(-105 -105)" fill="none" stroke="#de4a0b" stroke-width="36"><path d="M-18 210H210V0H0V102H105"/><path d="M4 156H156V54"/></g></svg><b>LUCIDEX</b><span>Group</span></a>
+      <a href="https://github.com/Lucidex-Group" target="_blank" rel="noopener" aria-label="Lucidex Group on GitHub">GitHub</a>
+    </div>
     <div id="msg"></div>
   </main>
 
@@ -648,8 +662,7 @@ TABS.forEach((t, i) => {
   $(t).addEventListener('click', () => setTab(t));
   $(t).addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setTab(TABS[1 - i], true); } });
 });
-// Open from the start, except on a phone, where the panel would cover the whole planner.
-setPanel(window.innerWidth >= 700);
+setPanel(false);
 
 /* ---------------- main measurements, over the scene ---------------- */
 // Height above the floor where each string ends, or null if it ends off the cone. Strings run from the tip down,
@@ -1096,6 +1109,9 @@ function draw() {
 function resize() {
   const r = $('stage').getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+  // The Lucidex credit sits beside the button bar, or below the settings where the scene has no room for both.
+  const home = cssW >= 760 ? $('stage') : document.querySelector('aside');
+  if ($('credit').parentNode !== home) home.appendChild($('credit'));
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
   measureInsets();
