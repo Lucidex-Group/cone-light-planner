@@ -103,11 +103,59 @@ h3:first-child{margin-top:2px}
 @media (max-width:900px) and (orientation:landscape) and (max-height:520px){
   #stage{position:relative;height:88vh}
 }
+#fx{width:400px;flex:none;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#fx[hidden]{display:none}
+#fxHead{position:sticky;top:0;z-index:1;background:var(--panel);margin:0 -18px 10px;padding:max(16px,env(safe-area-inset-top)) 18px 12px;border-bottom:1px solid var(--line)}
+#fx header{margin-bottom:10px}
+#fxHead .seg{margin:0}
+#fxHead .seg button{font-size:13px;color:var(--text)}
+#fxHead .seg button[aria-selected="true"],#fxHead .seg button:hover{background:#2a2213;color:var(--gold2)}
+#fx header h2{font-size:15px;font-weight:600;margin:0}
+#fx .lead{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+#fx h4{font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 2px}
+#fx dl{margin:0;font-size:13px}
+#fx dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#fx dl div:last-child{border-bottom:0}
+#fx dt{color:var(--text);font-weight:600}
+#fx dd{margin:0;color:var(--muted);font-size:12.5px}
+#fx dd.val{grid-column:2;grid-row:1/3;text-align:right;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.eq{padding:9px 0;border-bottom:1px solid var(--line)}
+.eq:last-of-type{border-bottom:0}
+.eq math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math,serif}
+.eq > div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding:2px 0 5px;overflow-x:auto;overflow-y:hidden}
+.eq .sym{font-size:16px;color:#eef0f4}
+.eq .num{font-size:14px;color:#9aa1af;margin-top:5px}
+.eq .num b{color:var(--text);font-weight:600;font-size:13px;white-space:nowrap}
+.eq.main .sym{font-size:19px}
+.eq.main .num b,.eq .k{color:var(--gold2)}
+.eq.main .num{font-size:15px}
+.eq.main .num b{font-size:16px}
+#fx .note{font-size:12.5px;color:var(--muted);margin:6px 0 4px}
+#fxTab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:3;writing-mode:vertical-rl;border:1px solid var(--line2);border-left:0;border-radius:0 9px 9px 0;background:rgba(13,16,22,.88);color:var(--text);font-size:13px;padding:14px 8px;min-width:34px;cursor:pointer}
+#fxTab:hover{color:var(--gold2)}
+#fxTab[hidden]{display:none}
+#fx button:focus-visible,#fxTab:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (max-width:1179px){#fx{position:fixed;inset:0 auto 0 0;width:min(400px,100vw);z-index:30;box-shadow:0 0 40px rgba(0,0,0,.7)}}
 </style>
 </head>
 <body>
 <div id="app">
+  <div id="fx" role="region" aria-labelledby="fxTitle" hidden>
+    <div id="fxHead">
+      <header><h2 id="fxTitle">Formulas and terms</h2><button class="btn" id="fxClose">Close</button></header>
+      <div class="seg" role="tablist" aria-labelledby="fxTitle">
+        <button id="fxTabF" role="tab" aria-controls="fxF" aria-selected="true">Formulas</button>
+        <button id="fxTabT" role="tab" aria-controls="fxT" aria-selected="false" tabindex="-1">Terms</button>
+      </div>
+    </div>
+    <div id="fxF" role="tabpanel" aria-labelledby="fxTabF">
+      <p class="lead">How each figure is worked out, using the numbers you enter in the settings. <span id="fxEx"></span></p>
+      <div id="fxForms"></div>
+    </div>
+    <div id="fxT" role="tabpanel" aria-labelledby="fxTabT" hidden><div id="fxTerms"></div></div>
+  </div>
   <main id="stage" aria-label="3D view of the lit cone">
+    <button id="fxTab" aria-controls="fx" aria-expanded="false">Formulas</button>
     <canvas id="cv" aria-label="Interactive 3D cone. Drag to rotate, pinch or scroll to zoom." role="img"></canvas>
     <div id="fallback">
       <svg viewBox="0 0 360 440" width="360" height="440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view of a 7 ft cone wrapped with 200 lights in a 10.8-turn spiral">
@@ -432,6 +480,136 @@ function applyPreset(id) {
   if (p) { P.Ls = p.Ls; P.sp = p.sp; P.lead = p.lead; P.trail = p.trail; }
   syncInputs(); recalc();
 }
+/* ---------------- formula panel ---------------- */
+// Every worked-out term: [name, meaning, unit]. A name here is the name used in the formulas.
+// The visitor's own entries are in the settings panel, so only their units are needed.
+const TERMS = [
+  ['Worked out', [
+    ['coil spacing', 'Between coils, along the sloping side', 'in'],
+    ['vertical spacing', 'Between coils, straight up and down', 'in'],
+    ['turns', 'Times the wire goes around the cone', ''],
+    ['radius', 'Center of the base to its edge', 'ft'],
+    ['slope', 'Tip to base along the sloping side', 'ft'],
+    ['circumference', 'Around the base', 'ft'],
+    ['surface', 'Area of the sloping side', 'sq ft'],
+    ['connectors', 'All the joints together', 'ft'],
+    ['wire', 'Wire wrapped on the cone', 'ft'],
+    ['climb', 'Slope covered per foot around the base', ''],
+    ['correction', 'Extra spacing because the wire also runs down the cone', ''],
+    ['lit length', 'Part of one string that can hold bulbs', 'in'],
+    ['bulbs per string', 'Bulbs on one string', ''],
+    ['total bulbs', 'Bulbs on all the strings', ''],
+    ['total lit length', 'Lit length of all the strings', 'ft']]],
+  ['For marking the cone', [
+    ['coil', 'Which coil, counting down from the tip', ''],
+    ['from tip', 'Down the sloping side to that coil', 'in'],
+    ['coil height', 'That coil’s height above the ground', 'in'],
+    ['coil climb', 'The climb at that coil', ''],
+    ['coil correction', 'The correction at that coil', ''],
+    ['wire used', 'Wire from the tip to that coil', 'ft'],
+    ['whole turns', 'Turns, rounded down', ''],
+    ['end angle', 'How far past the start line the wire ends', '°'],
+    ['joint', 'Which joint, counting from the tip', ''],
+    ['tip reserve', 'Reserved wire, if taken from the apex end', 'ft'],
+    ['joint distance', 'Wire from the tip to that joint', 'ft'],
+    ['bulb', 'Which bulb in its string', ''],
+    ['bulb distance', 'Wire from the start of the string to that bulb', 'in']]]
+];
+const DIGITS = { strings: 0, 'whole turns': 0, 'bulbs per string': 0, 'total bulbs': 0, coil: 0, joint: 0, bulb: 0, climb: 4, 'coil climb': 4, correction: 4, 'coil correction': 4, 'end angle': 0 };
+const UNIT = { height: 'ft', diameter: 'ft', strings: '', 'string length': 'ft', 'bulb spacing': 'in', lead: 'in', trailing: 'in', connector: 'in', reserved: 'ft' }; TERMS.forEach(g => g[1].forEach(t => { UNIT[t[0]] = t[2]; }));
+
+const op = s => /[()]/.test(s) ? `<mo>${s}</mo>` : `<mo form="infix">${s}</mo>`, num = s => `<mn>${s}</mn>`, PI = '<mi>π</mi>', DOT = op('·');
+const frac = (a, b) => `<mfrac><mrow>${a}</mrow><mrow>${b}</mrow></mfrac>`, sq = a => `<msup>${a}<mn>2</mn></msup>`, sqrt = a => `<msqrt>${a}</msqrt>`;
+const corrML = c => { const r = sqrt(num(1) + op('+') + sq(c)); return [r, op('+') + sq(c) + '<mspace width="0.2em"/><mi>ln</mi><mspace width="0.2em"/>' + frac(num(1) + op('+') + r, c)]; };
+const corrOf = c => { const r = Math.sqrt(1 + c * c); return r + c * c * Math.log((1 + r) / c); };
+
+// Each formula once: its name, the expression (drawn from t, which gives a word or a number), and its value from the terms before it.
+const FORMULAS = [
+  ['Distance between coils', [
+    ['coil spacing', t => [frac(PI + DOT + t('radius') + DOT + t('slope'), t('wire')), op('×') + t('correction')], v => Math.PI * v.radius * v.slope / v.wire * v.correction * 12],
+    ['turns', t => [frac(t('slope'), t('coil spacing'))], v => v.slope / (v['coil spacing'] / 12)],
+    ['vertical spacing', t => [frac(t('height'), t('turns'))], v => v.height / v.turns * 12]],
+    'The first part is the cone’s surface divided by the wire you have. Lengths in these formulas are in feet; multiply by 12 for inches.'],
+  ['The cone', [
+    ['radius', t => [frac(t('diameter'), num(2))], v => v.diameter / 2],
+    ['slope', t => [sqrt(sq(t('radius')) + op('+') + sq(t('height')))], v => Math.hypot(v.radius, v.height)],
+    ['circumference', t => [num(2) + PI + DOT + t('radius')], v => 2 * Math.PI * v.radius],
+    ['surface', t => [PI + DOT + t('radius') + DOT + t('slope')], v => Math.PI * v.radius * v.slope]]],
+  ['The wire', [
+    ['connectors', t => [op('(') + t('strings') + op('−') + num(1) + op(')'), DOT + frac(t('connector'), num(12))], v => (v.strings - 1) * v.connector / 12],
+    ['wire', t => [t('strings') + DOT + t('string length'), op('+') + t('connectors'), op('−') + t('reserved')], v => v.strings * v['string length'] + v.connectors - v.reserved]]],
+  ['The correction', [
+    ['climb', t => [frac(t('coil spacing'), t('circumference'))], v => v['coil spacing'] / 12 / v.circumference],
+    ['correction', t => corrML(t('climb')), v => corrOf(v.climb)]],
+    'Coil spacing needs the correction, and the correction needs the coil spacing. The planner tries values until the two agree and the coils use exactly the wire you have.'],
+  ['The bulbs', [
+    ['lit length', t => [num(12) + DOT + t('string length'), op('−') + t('lead'), op('−') + t('trailing')], v => 12 * v['string length'] - v.lead - v.trailing],
+    ['bulbs per string', t => [frac(t('lit length'), t('bulb spacing')), '<mtext>rounded down</mtext>', op('+') + num(1)], v => Math.floor(v['lit length'] / v['bulb spacing'] + 1e-9) + 1],
+    ['total bulbs', t => [t('strings') + DOT + t('bulbs per string')], v => v.strings * v['bulbs per string']],
+    ['total lit length', t => [t('strings') + DOT + frac(t('lit length'), num(12))], v => v.strings * v['lit length'] / 12]]],
+  ['Marking the cone', [
+    ['from tip', t => [t('coil') + DOT + t('coil spacing')], v => v.coil * v['coil spacing']],
+    ['coil height', t => [num(12) + DOT + t('height'), op('−') + t('coil') + DOT + t('vertical spacing')], v => 12 * v.height - v.coil * v['vertical spacing']],
+    ['coil climb', t => [t('climb') + DOT + frac(t('turns'), t('coil'))], v => v.climb * v.turns / v.coil],
+    ['coil correction', t => corrML(t('coil climb')), v => corrOf(v['coil climb'])],
+    ['wire used', t => [frac(PI + DOT + t('radius') + DOT + sq(t('coil')), t('turns')), op('×') + t('coil correction')], v => Math.PI * v.radius * v.coil * v.coil / v.turns * v['coil correction']],
+    ['end angle', t => [num(360) + DOT, op('(') + t('turns') + op('−') + t('whole turns') + op(')')], v => 360 * (v.turns - v['whole turns'])]]],
+  ['Finding joints and bulbs', [
+    ['joint distance', t => [t('joint') + DOT, op('(') + t('string length') + op('+') + frac(t('connector'), num(12)) + op(')'), op('−') + frac(t('connector'), num(24)), op('−') + t('tip reserve')], v => v.joint * (v['string length'] + v.connector / 12) - v.connector / 24 - v['tip reserve']],
+    ['bulb distance', t => [t('lead'), op('+') + op('(') + t('bulb') + op('−') + num(1) + op(')'), DOT + t('bulb spacing')], v => v.lead + (v.bulb - 1) * v['bulb spacing']]],
+    'A joint or bulb sits on the cone where “wire used” equals its distance along the wire. The planner finds that point by trying values of coil, which can be a fraction, such as 6.4.']
+];
+// These take lengths in feet although the term is listed in inches.
+const IN_FEET = new Set(['coil spacing', 'turns', 'vertical spacing', 'climb']);
+
+function formulaValues(m) {
+  const v = { height: m.H, diameter: m.D, strings: m.n, 'string length': m.Ls, 'bulb spacing': m.sp * 12, lead: m.lead * 12, trailing: m.trail * 12, connector: m.conn * 12, reserved: m.res,
+    'tip reserve': m.resAt === 'apex' ? m.res : 0, coil: Math.min(5, Math.floor(m.N + 1e-9)) || NaN, joint: m.n > 1 ? 1 : NaN, bulb: Math.min(10, m.bulbsPer) };
+  // The solved spacing closes the loop between spacing and correction; everything else follows from the formulas.
+  v.climb = m.sSpace / (2 * Math.PI * m.R);
+  const get = { 'whole turns': v => Math.floor(v.turns + 1e-9) }; FORMULAS.forEach(g => g[1].forEach(f => { get[f[0]] = f[2]; }));
+  ['radius', 'slope', 'circumference', 'surface', 'connectors', 'wire', 'correction', 'coil spacing', 'climb', 'turns', 'vertical spacing', 'lit length', 'bulbs per string', 'total bulbs', 'total lit length',
+    'from tip', 'coil height', 'coil climb', 'coil correction', 'wire used', 'whole turns', 'end angle', 'joint distance', 'bulb distance'].forEach(k => { v[k] = get[k](v); });
+  return v;
+}
+const show = (k, x) => String(+x.toFixed(k in DIGITS ? DIGITS[k] : 3));
+const withUnit = (k, x) => !isFinite(x) ? '–' : (UNIT[k] === 'in' && Math.abs(x - Math.round(x)) > 1e-6 ? fx(x, 2) : show(k, x)) + (UNIT[k] === '°' ? '°' : UNIT[k] ? ' ' + UNIT[k] : '');
+const mathML = parts => parts.map(p => `<math displaystyle="true"><mrow>${p}</mrow></math>`).join('');
+function renderPanel(m) {
+  const v = formulaValues(m);
+  const word = k => `<mi${k === 'coil spacing' ? ' class="k"' : ''}>${k}</mi>`;
+  $('fxTerms').innerHTML = TERMS.map(([title, list]) => `<h4>${title}</h4><dl>` + list.map(([k, d]) => `<div><dt>${k}</dt><dd>${d}</dd><dd class="val">${withUnit(k, v[k])}</dd></div>`).join('') + '</dl>').join('');
+  $('fxForms').innerHTML = FORMULAS.map(([title, list, note]) => `<h4>${title}</h4>` + list.map(([k, ex]) => {
+    const value = j => num(show(j, IN_FEET.has(k) && UNIT[j] === 'in' ? v[j] / 12 : v[j]));
+    const ft = UNIT[k] === 'in' && IN_FEET.has(k) ? num(show(k, v[k] / 12)) + '<mspace width="0.25em"/><mtext>ft</mtext>' + op('=') : '';
+    const nums = isFinite(v[k]) ? `<div class="num">${mathML([op('=') + ex(value)[0], ...ex(value).slice(1), op('=') + ft])}<b>${withUnit(k, v[k])}</b></div>` : '';
+    return `<div class="eq${k === 'coil spacing' ? ' main' : ''}" data-k="${k}"><div class="sym">${mathML([word(k) + op('='), ...ex(word)])}</div>${nums}</div>`;
+  }).join('') + (note ? `<p class="note">${note}</p>` : '')).join('');
+  const ex = [isFinite(v.coil) && `coil ${v.coil}`, isFinite(v.joint) && 'joint 1', `bulb ${v.bulb}`].filter(Boolean);
+  $('fxEx').textContent = `The marking, joint and bulb formulas are worked for ${ex.join(', ')} as examples.`;
+}
+function setPanel(open, focus) {
+  $('fx').hidden = !open; $('fxTab').hidden = open; $('fxTab').setAttribute('aria-expanded', open);
+  if (focus) $(open ? 'fxClose' : 'fxTab').focus();
+}
+$('fxTab').addEventListener('click', () => setPanel(true, true));
+$('fxClose').addEventListener('click', () => setPanel(false, true));
+$('fx').addEventListener('keydown', e => { if (e.key === 'Escape') setPanel(false, true); });
+const TABS = ['fxTabF', 'fxTabT'];
+function setTab(id, focus) {
+  TABS.forEach(t => {
+    const on = t === id;
+    $(t).setAttribute('aria-selected', on); $(t).tabIndex = on ? 0 : -1; $($(t).getAttribute('aria-controls')).hidden = !on;
+  });
+  $('fx').scrollTop = 0;
+  if (focus) $(id).focus();
+}
+TABS.forEach((t, i) => {
+  $(t).addEventListener('click', () => setTab(t));
+  $(t).addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setTab(TABS[1 - i], true); } });
+});
+setPanel(window.innerWidth >= 1180);
+
 function recalc() {
   let m;
   try { m = computeModel(P); } catch (e) { m = { E: ['Calculation failed: ' + e.message], W: [] }; }
@@ -446,6 +624,7 @@ function recalc() {
     if (fit) fitCache = null;
     buildHlOptions();
     renderResults(M, null);
+    renderPanel(M);
   }
   dirty = true;
 }
@@ -900,7 +1079,7 @@ recalc();
 resize();
 document.body.classList.add('live');
 resize();
-window.__planner = { get M() { return M; }, P, ui, cam, draw: () => { dirty = true; }, renderNow: () => { draw(); } };
+window.__planner = { get M() { return M; }, formulas: () => formulaValues(M), P, ui, cam, draw: () => { dirty = true; }, renderNow: () => { draw(); } };
 requestAnimationFrame(frame);
 })();
 
