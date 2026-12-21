@@ -1,4 +1,4 @@
-# Cone Light Planner
+# All Wound Up: Christmas Tree String Planner
 
 An interactive 3D planner for wrapping Christmas lights in a uniform spiral around a cone, from the apex to the base.
 

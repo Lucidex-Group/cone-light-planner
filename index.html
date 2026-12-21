@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
-<title>Cone Light Planner</title>
+<title>All Wound Up: Christmas Tree String Planner</title>
 <style>
 :root{
   --bg:#07090d; --panel:#0d1016; --panel2:#11151c; --line:#1f2530; --line2:#2a3140;
@@ -14,7 +14,16 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 var(--font);-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
-#app{display:flex;height:100vh;height:100dvh;overflow:hidden}
+body{--top:120px}
+#top{position:relative;height:var(--top);overflow:hidden;text-align:center;border-bottom:1px solid var(--line);
+  background:radial-gradient(46% 130% at 50% 100%,rgba(255,170,80,.24),rgba(255,170,80,0) 100%),linear-gradient(#0b1a2c,#0a1119)}
+#lights{position:absolute;inset:0;width:100%;height:100%}
+#lights .halo{animation:twinkle 3.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#lights .halo{animation:none}}
+#top h1{position:relative;margin:0;padding-top:46px;font:900 43px/1.1 "Snell Roundhand","Segoe Script","Dancing Script",cursive;color:#fff3d6;text-shadow:0 0 10px rgba(255,190,100,.75),0 0 34px rgba(255,140,50,.55)}
+#top p{position:relative;margin:0;font-size:14.5px;color:#f0cf86}
+#app{display:flex;height:calc(100vh - var(--top));height:calc(100dvh - var(--top));overflow:hidden}
 #stage{position:relative;flex:1;min-width:0;background:radial-gradient(120% 90% at 50% 35%,#111a26 0%,#0a0e15 45%,#05070a 100%);overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cv:active{cursor:grabbing}
@@ -37,12 +46,26 @@ body.live.fail #cv{display:none}
 .chip.icon{min-width:32px;font-size:16px;padding:4px 8px}
 .tilt{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted);font-size:12px}
 .tilt input{width:96px;accent-color:var(--gold)}
+#out{position:absolute;right:12px;top:60px;z-index:2;width:176px;padding:10px 12px;background:rgba(13,16,22,.78);border:1px solid var(--line2);border-radius:var(--r);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#out h2{margin:0;font-size:12.5px;font-weight:600;color:var(--text)}
+#out .big{margin:1px 0 0;font-size:30px;line-height:1.1;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+#out .sm{margin:2px 0 0;font-size:12px;color:var(--muted)}
+#out div + div{margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
+#out ul{list-style:none;margin:4px 0 0;padding:0;max-height:min(210px,26vh);overflow-y:auto}
+#out li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px;color:var(--muted)}
+#out li b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#out.strip{left:8px;right:8px;width:auto;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+#out.strip div + div{margin:0;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--line2)}
+#out.strip .big{font-size:25px}
+#out.strip h2,#out.strip .sm,#out.strip li{font-size:12px}
+#out.strip li{padding:1px 0}
+#out.strip ul{max-height:58px;margin-top:2px}
+body:not(.live) #out,body.fail #out{display:none}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(440px,86%);background:rgba(20,10,10,.88);border:1px solid #5b2a24;color:#ffc9c0;padding:14px 16px;border-radius:var(--r);font-size:13px;display:none;z-index:3}
 #hint{position:absolute;right:14px;bottom:62px;color:var(--faint);font-size:11.5px;pointer-events:none;z-index:1}
 aside{width:380px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 18px calc(28px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-h1{font-size:15px;font-weight:600;letter-spacing:.02em;margin:0;color:var(--text)}
-h1 span{color:var(--gold)}
+aside header h2{font-size:15px;font-weight:600;margin:0}
 .sub{font-size:12px;color:var(--faint);margin:-8px 0 16px}
 .btn{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:6px 12px;font-size:12.5px;color:var(--muted);cursor:pointer}
 .btn:hover{color:var(--gold2);border-color:#4a3d22}
@@ -89,16 +112,12 @@ h3:first-child{margin-top:2px}
   #app{flex-direction:column;height:auto;min-height:100vh;overflow:visible}
   #stage{flex:none;height:58vh;height:58svh;min-height:340px;position:sticky;top:0;z-index:5}
   aside{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible;padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
-  #hint{display:none}
   .chip{padding:6px 8px;font-size:12px}
   .tilt{padding:0 6px;gap:6px}
   .tilt span{display:none}
   .tilt input{width:64px}
   #ovTop{flex-wrap:nowrap;left:8px;right:8px}
   #ovBot{left:8px;right:8px}
-  #ovBot{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  #ovBot::-webkit-scrollbar{display:none}
-  #ovBot .grp{flex:none}
 }
 @media (max-width:900px) and (orientation:landscape) and (max-height:520px){
   #stage{position:relative;height:88vh}
@@ -135,10 +154,29 @@ h3:first-child{margin-top:2px}
 #fxTab:hover{color:var(--gold2)}
 #fxTab[hidden]{display:none}
 #fx button:focus-visible,#fxTab:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
-@media (max-width:1179px){#fx{position:fixed;inset:0 auto 0 0;width:min(400px,100vw);z-index:30;box-shadow:0 0 40px rgba(0,0,0,.7)}}
+@media (max-width:1179px){
+  #fx{width:340px}
+  #hint{display:none}
+  #ovBot{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #ovBot::-webkit-scrollbar{display:none}
+  #ovBot .grp{flex:none}
+}
+@media (max-width:900px){
+  #fx{position:fixed;inset:0 auto 0 0;z-index:30}
+  #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:340px}
+}
+@media (max-width:699px){
+  #fx{width:100vw;border-right:0}
+  #fx:not([hidden]) ~ *,body.fx-open #top{margin-left:0}
+}
 </style>
 </head>
 <body>
+<div id="top" role="banner">
+  <svg id="lights" aria-hidden="true"></svg>
+  <h1>All Wound Up</h1>
+  <p>Christmas Tree String Planner</p>
+</div>
 <div id="app">
   <div id="fx" role="region" aria-labelledby="fxTitle" hidden>
     <div id="fxHead">
@@ -184,6 +222,7 @@ h3:first-child{margin-top:2px}
         <button class="chip icon" id="zIn" aria-label="Zoom in">+</button>
       </div>
     </div>
+    <div id="out" role="region" aria-label="Main measurements"></div>
     <div class="ov" id="ovBot">
       <div class="grp">
         <button class="chip" id="tAuto" aria-pressed="false">Auto-rotate</button>
@@ -199,7 +238,7 @@ h3:first-child{margin-top:2px}
 
   <aside>
     <header>
-      <h1>Cone Light <span>Planner</span></h1>
+      <h2>Settings</h2>
       <button class="btn" id="reset">Reset to defaults</button>
     </header>
     <p class="sub">A uniform spiral from the apex to the base, with bulbs spaced along the real 3-D length of the wire.</p>
@@ -445,7 +484,7 @@ function ftIn(ft) {
   const i = Math.floor(t / 16), s = t % 16;
   let fr = '';
   if (s) { const g = gcd(s, 16); fr = ` ${s / g}/${16 / g}`; }
-  const inch = (i || fr ? (i ? i : '') + (i && fr ? fr : fr.trim()) + '″' : '');
+  const inch = (i || fr ? (i || f ? i : '') + (i || f ? fr : fr.trim()) + '″' : '');
   if (!f) return (i || fr ? inch : '0″');
   return `${f}′${inch ? ' ' + inch : ' 0″'}`;
 }
@@ -589,7 +628,7 @@ function renderPanel(m) {
   $('fxEx').textContent = `The marking, joint and bulb formulas are worked for ${ex.join(', ')} as examples.`;
 }
 function setPanel(open, focus) {
-  $('fx').hidden = !open; $('fxTab').hidden = open; $('fxTab').setAttribute('aria-expanded', open);
+  $('fx').hidden = !open; document.body.classList.toggle('fx-open', open); $('fxTab').hidden = open; $('fxTab').setAttribute('aria-expanded', open);
   if (focus) $(open ? 'fxClose' : 'fxTab').focus();
 }
 $('fxTab').addEventListener('click', () => setPanel(true, true));
@@ -608,7 +647,36 @@ TABS.forEach((t, i) => {
   $(t).addEventListener('click', () => setTab(t));
   $(t).addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setTab(TABS[1 - i], true); } });
 });
-setPanel(window.innerWidth >= 1180);
+// Open from the start, except on a phone, where the panel would cover the whole planner.
+setPanel(window.innerWidth >= 700);
+
+/* ---------------- main measurements, over the scene ---------------- */
+// Strings run from the tip down, so a string ends where it joins the next one, and the last ends at the base.
+function renderOut(m) {
+  // With wire reserved at the base, an earlier string can be the one that reaches the floor.
+  const past = m.resAt === 'base' ? m.joints.findIndex(j => !j.on) : -1, floor = past < 0 ? m.n - 1 : past;
+  const ends = Array.from({ length: m.n }, (_, i) => i === floor ? 'at the floor' : i < m.n - 1 && m.joints[i].on ? ftIn(m.joints[i].height) : 'off the cone');
+  $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${fx(m.sSpace * 12, 2)}″</p><p class="sm">${ftIn(m.sSpace)} along the slope</p></div>` +
+    `<div><h2>Height where each string ends</h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li>String ${i + 1}<b>${h}</b></li>`).join('') + '</ul></div>';
+  measureInsets();
+}
+
+/* ---------------- header lights ---------------- */
+function drawLights() {
+  const w = $('top').clientWidth, swags = Math.max(2, Math.round(w / 230)), sw = w / swags, dip = 20, y0 = 5;
+  const yAt = x => { const t = (x % sw) / sw; return y0 + dip * 4 * t * (1 - t); };
+  let wire = `M0 ${y0}`; for (let i = 0; i < swags; i++) wire += ` Q${(i + 0.5) * sw} ${y0 + dip * 2} ${(i + 1) * sw} ${y0}`;
+  const cols = ['#ff4b3e', '#ffc24a', '#37d67a', '#4f9dff', '#ff8a3c'], n = Math.round(w / 38), out = [];
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * w / n, y = yAt(x), c = cols[i % cols.length];
+    out.push(`<circle class="halo" cx="${x}" cy="${y + 9}" r="19" fill="url(#hl${i % cols.length})" style="animation-delay:${-(i * 1.37 % 3.6).toFixed(2)}s"/>` +
+      `<rect x="${x - 2.2}" y="${y - 1}" width="4.4" height="5" rx="1" fill="#2c5a3c"/><path d="M${x - 3.4} ${y + 4}C${x - 6} ${y + 9} ${x - 2} ${y + 14} ${x} ${y + 17}C${x + 2} ${y + 14} ${x + 6} ${y + 9} ${x + 3.4} ${y + 4}Z" fill="${c}"/>` +
+      `<ellipse cx="${x - 1.2}" cy="${y + 8}" rx="1.1" ry="2.4" fill="#fff" opacity=".75"/>`);
+  }
+  $('lights').innerHTML = '<defs>' + cols.map((c, i) => `<radialGradient id="hl${i}"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') +
+    `</defs><path d="${wire}" fill="none" stroke="#2c5a3c" stroke-width="2"/>` + out.join('');
+}
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLights).observe($('top')); else drawLights();
 
 function recalc() {
   let m;
@@ -625,6 +693,7 @@ function recalc() {
     buildHlOptions();
     renderResults(M, null);
     renderPanel(M);
+    renderOut(M);
   }
   dirty = true;
 }
@@ -712,6 +781,9 @@ let insT = 0, insB = 0;
 function measureInsets() {
   const st = $('stage').getBoundingClientRect(), a = $('ovTop').getBoundingClientRect(), b = $('ovBot').getBoundingClientRect();
   insT = Math.max(0, a.bottom - st.top + 4); insB = Math.max(0, st.bottom - b.top + 4);
+  const o = $('out'), strip = st.width < 480;
+  o.classList.toggle('strip', strip); o.style.top = (a.bottom - st.top + 8) + 'px';
+  if (strip) insT = Math.max(insT, o.getBoundingClientRect().bottom - st.top + 4);
   if (insT + insB > cssH * 0.5) { insT = insB = 0; }
 }
 function fitDist() {
