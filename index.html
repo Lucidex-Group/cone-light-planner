@@ -51,9 +51,10 @@ body.live.fail #cv{display:none}
 #out .big{margin:1px 0 0;font-size:30px;line-height:1.1;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
 #out .sm{margin:2px 0 0;font-size:12px;color:var(--muted)}
 #out div + div{margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
-#out ul{list-style:none;margin:4px 0 0;padding:0;max-height:min(210px,26vh);overflow-y:auto}
+#out ul{list-style:none;margin:4px 0 0;padding:0;max-height:min(130px,26vh);overflow-y:auto}
 #out li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px;color:var(--muted)}
 #out li b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#out:not(.coded) .dot{display:none}
 #out.strip{left:8px;right:8px;width:auto;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
 #out.strip div + div{margin:0;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--line2)}
 #out.strip .big{font-size:25px}
@@ -651,13 +652,17 @@ TABS.forEach((t, i) => {
 setPanel(window.innerWidth >= 700);
 
 /* ---------------- main measurements, over the scene ---------------- */
-// Strings run from the tip down, so a string ends where it joins the next one, and the last ends at the base.
-function renderOut(m) {
+// Height above the floor where each string ends, or null if it ends off the cone. Strings run from the tip down,
+// so a string ends where it joins the next one, and the last ends at the base.
+function stringEnds(m) {
   // With wire reserved at the base, an earlier string can be the one that reaches the floor.
   const past = m.resAt === 'base' ? m.joints.findIndex(j => !j.on) : -1, floor = past < 0 ? m.n - 1 : past;
-  const ends = Array.from({ length: m.n }, (_, i) => i === floor ? 'at the floor' : i < m.n - 1 && m.joints[i].on ? ftIn(m.joints[i].height) : 'off the cone');
+  return Array.from({ length: m.n }, (_, i) => i === floor ? 0 : i < m.n - 1 && m.joints[i].on ? m.joints[i].height : null);
+}
+function renderOut(m) {
+  const ends = stringEnds(m).map(h => h === null ? 'off the cone' : h === 0 ? 'at the floor' : ftIn(h));
   $('out').innerHTML = `<div><h2>Coil spacing</h2><p class="big">${fx(m.sSpace * 12, 2)}″</p><p class="sm">${ftIn(m.sSpace)} along the slope</p></div>` +
-    `<div><h2>Height where each string ends</h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li>String ${i + 1}<b>${h}</b></li>`).join('') + '</ul></div>';
+    `<div><h2>Height where each string ends</h2><ul${ends.length > 4 ? ' tabindex="0" aria-label="Height where each string ends"' : ''}>` + ends.map((h, i) => `<li><span><i class="dot" style="background:rgb(${STR_COLORS[i % STR_COLORS.length]})"></i>String ${i + 1}</span><b>${h}</b></li>`).join('') + '</ul></div>';
   measureInsets();
 }
 
@@ -961,13 +966,13 @@ function drawGround() {
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
   }
 }
-function tag(x, y, text, align, strong) {
+function tag(x, y, text, align, strong, rgb) {
   ctx.font = `${strong ? 600 : 500} 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
   const w = ctx.measureText(text).width + 12, h = 19;
   let lx = align === 'right' ? x - w : align === 'left' ? x : x - w / 2;
   lx = Math.max(4, Math.min(cssW - w - 4, lx));
   const ly = Math.max(4, Math.min(cssH - h - 4, y - h / 2));
-  ctx.fillStyle = 'rgba(8,10,14,0.82)'; ctx.strokeStyle = 'rgba(214,169,78,0.45)'; ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(8,10,14,0.82)'; ctx.strokeStyle = rgb ? `rgba(${rgb},0.8)` : 'rgba(214,169,78,0.45)'; ctx.lineWidth = 1;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(lx, ly, w, h, 5); else ctx.rect(lx, ly, w, h);
   ctx.fill(); ctx.stroke();
@@ -981,6 +986,28 @@ function line3(a, b, dash) {
   return [x1, y1, pr.x, pr.y];
 }
 function tick(p, dx, dy, dz) { line3([p[0] - dx, p[1] - dy, p[2] - dz], [p[0] + dx, p[1] + dy, p[2] + dz]); }
+// Inside the height line: the part of the height each string covers, labeled with the height where it ends.
+function drawSections(off, tk) {
+  const H = M.H, d = M.R + off * 0.45, x = -C.rx * d, z = -C.rz * d;
+  const px = C.rx * tk * 0.6, pz = C.rz * tk * 0.6, labels = [];
+  let top = H, lastY = -Infinity;
+  stringEnds(M).forEach((h, i) => {
+    if (h === null) return;
+    const rgb = ui.code ? STR_COLORS[i % STR_COLORS.length] : null, dim = ui.hl >= 0 && ui.hl !== i ? 0.25 : 1;
+    ctx.globalAlpha = dim;
+    ctx.strokeStyle = rgb ? `rgb(${rgb})` : 'rgba(240,217,160,0.9)'; ctx.lineWidth = rgb ? 3 : 1.5;
+    const s = line3([x, top, z], [x, h, z]);
+    ctx.lineWidth = 1.5; tick([x, h, z], px, 0, pz);
+    if (i === 0 || top === H) tick([x, H, z], px, 0, pz);
+    top = h;
+    if (!s) return;
+    if (Math.abs(s[3] - s[1]) > 44) labels.push([(s[0] + s[2]) / 2, (s[1] + s[3]) / 2, String(i + 1), 'center', rgb, dim]);
+    // Heights too close to the one above, or on a scene too narrow for them, are left to the list.
+    if (h > 0 && cssW >= 480 && s[3] - lastY > 21) { labels.push([s[2] + 8, s[3], ftIn(h), 'left', rgb, dim]); lastY = s[3]; }
+  });
+  labels.forEach(l => { ctx.globalAlpha = l[5]; tag(l[0], l[1], l[2], l[3], true, l[4]); });
+  ctx.globalAlpha = 1;
+}
 function drawAnno() {
   const H = M.H, R = M.R, off = Math.max(0.35, 0.1 * Math.max(H, M.D));
   const hrx = C.rx, hrz = C.rz;                     // horizontal right
@@ -995,6 +1022,8 @@ function drawAnno() {
   const s = line3([hx, 0, hz], [hx, H, hz]);
   tick([hx, H, hz], hrx * tk, 0, hrz * tk); tick([hx, 0, hz], hrx * tk, 0, hrz * tk);
   if (s) tag((s[0] + s[2]) / 2 - 8, (s[1] + s[3]) / 2, `H ${ftIn(H)}`, 'right');
+  if (M.n > 1) drawSections(off, tk);
+  ctx.strokeStyle = 'rgba(214,169,78,0.75)'; ctx.lineWidth = 1;
   }
   // diameter
   const dzx = htx * (R + off), dzz = htz * (R + off);
@@ -1131,6 +1160,7 @@ function toggle(id, key) {
   el.addEventListener('click', () => { ui[key] = !ui[key]; el.setAttribute('aria-pressed', ui[key]); dirty = true; });
 }
 toggle('tAuto', 'auto'); toggle('tCone', 'cone'); toggle('tAnno', 'anno'); toggle('tJoin', 'join'); toggle('tCode', 'code');
+$('tCode').addEventListener('click', () => $('out').classList.toggle('coded', ui.code));
 KEYS.forEach(k => $('in_' + k).addEventListener('input', () => { readInput(k); recalc(); }));
 $('presetSel').innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.label}</option>`).join('') + '<option value="custom">Custom</option>';
 $('presetSel').addEventListener('change', e => applyPreset(e.target.value));
